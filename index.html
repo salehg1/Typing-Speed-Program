@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Speed — SalStack Playground</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #070b17;
+      color: #e2e8f0;
+      font-family: 'JetBrains Mono', 'Fira Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+
+    a { color: #06b6d4; text-decoration: none; }
+    a:hover { opacity: 0.75; }
+
+    .back { align-self: flex-start; font-size: 0.78rem; color: #475569; margin-bottom: 20px; }
+    .back:hover { color: #06b6d4; }
+
+    .window {
+      background: #0d1526;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .win-bar {
+      background: #111827;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+    .win-title { margin-left: 8px; font-size: 0.75rem; color: #475569; }
+    .win-timer { margin-left: auto; font-size: 0.85rem; color: #f59e0b; }
+
+    .win-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+    .stats-row {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+    }
+    .stat { text-align: center; }
+    .stat-num { font-size: 1.8rem; display: block; color: #06b6d4; }
+    .stat-label { font-size: 0.68rem; color: #334155; }
+
+    .text-display {
+      background: #070b17;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 1rem;
+      line-height: 1.7;
+      letter-spacing: 0.02em;
+      min-height: 80px;
+    }
+    .char { color: #334155; }
+    .char.correct  { color: #4ade80; }
+    .char.incorrect{ color: #f87171; text-decoration: underline; }
+    .char.cursor   { border-left: 2px solid #06b6d4; }
+
+    .type-input {
+      background: #070b17;
+      border: 1px solid rgba(6,182,212,0.3);
+      color: #e2e8f0;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1rem;
+      width: 100%;
+      resize: none;
+    }
+    .type-input:focus { outline: none; border-color: #06b6d4; }
+    .type-input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .hint { font-size: 0.72rem; color: #334155; text-align: center; }
+
+    .btn {
+      background: transparent;
+      border: 1px solid rgba(6,182,212,0.4);
+      color: #06b6d4;
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: rgba(6,182,212,0.1); border-color: #06b6d4; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .result-panel {
+      background: rgba(6,182,212,0.05);
+      border: 1px solid rgba(6,182,212,0.2);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      display: none;
+    }
+    .result-panel.show { display: block; }
+    .result-big { font-size: 2rem; color: #06b6d4; }
+    .result-sub { font-size: 0.75rem; color: #475569; margin-top: 4px; }
+
+    .name-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .name-input {
+      background: #070b17;
+      border: 1px solid rgba(6,182,212,0.3);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      width: 160px;
+    }
+    .name-input:focus { outline: none; border-color: #06b6d4; }
+    .name-input::placeholder { color: #334155; }
+
+    .lb-panel {
+      width: 100%;
+      max-width: 620px;
+      background: #0d1526;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 16px;
+    }
+    .lb-bar   { background: #111827; padding: 10px 16px; font-size: 0.72rem; color: #475569; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .lb-list  { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .lb-row   { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; }
+    .lb-rank  { color: #334155; width: 20px; text-align: right; }
+    .lb-rank.gold   { color: #f59e0b; }
+    .lb-rank.silver { color: #94a3b8; }
+    .lb-rank.bronze { color: #b45309; }
+    .lb-name  { flex: 1; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-val   { color: #06b6d4; }
+    .lb-empty { font-size: 0.75rem; color: #334155; padding: 8px 16px; }
+  </style>
+</head>
+<body>
+
+<a href="../../projects.html#playground" class="back">← back to projects</a>
+
+<div class="window">
+  <div class="win-bar">
+    <span class="dot dot-r"></span>
+    <span class="dot dot-y"></span>
+    <span class="dot dot-g"></span>
+    <span class="win-title">typing_speed.js — 60 seconds</span>
+    <span class="win-timer" id="timer-disp">60s</span>
+  </div>
+  <div class="win-body">
+
+    <div class="stats-row">
+      <div class="stat"><span class="stat-num" id="wpm-disp">0</span><span class="stat-label">WPM</span></div>
+      <div class="stat"><span class="stat-num" id="acc-disp">100</span><span class="stat-label">ACC %</span></div>
+      <div class="stat"><span class="stat-num" id="words-disp">0</span><span class="stat-label">WORDS</span></div>
+    </div>
+
+    <div class="text-display" id="text-display"></div>
+
+    <textarea class="type-input" id="type-input" rows="2"
+      placeholder="Start typing to begin the test…"></textarea>
+
+    <p class="hint">60-second test · score = WPM × (accuracy / 100)</p>
+
+    <div class="result-panel" id="result-panel">
+      <p class="result-big" id="result-score">0</p>
+      <p class="result-sub" id="result-detail"></p>
+    </div>
+
+    <div class="name-row">
+      <input class="name-input" id="player-name" placeholder="your name" maxlength="20" />
+      <button class="btn" id="btn-restart">$ restart</button>
+      <button class="btn" id="btn-push" style="display:none;">$ push_score</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="lb-panel">
+  <div class="lb-bar">// top WPM scores — typing speed</div>
+  <div class="lb-list" id="lb-list"><p class="lb-empty">loading…</p></div>
+</div>
+
+<script src="../leaderboard.js"></script>
+<script>
+const SENTENCES = [
+  'the quick brown fox jumps over the lazy dog near the river bank',
+  'code is like poetry written in logic and executed by machines',
+  'every great developer you know got there by solving problems they were unqualified to solve',
+  'simplicity is the soul of efficiency in software and in life',
+  'debugging is twice as hard as writing the code in the first place',
+  'a user interface is like a joke if you have to explain it it is not working',
+  'first solve the problem then write the code to solve it cleanly',
+  'the best error message is the one that never shows up in production',
+  'computers are incredibly fast accurate and stupid humans are incredibly slow inaccurate and brilliant',
+  'any fool can write code that a computer can understand good programmers write code that humans can understand'
+];
+
+const displayEl  = document.getElementById('text-display');
+const inputEl    = document.getElementById('type-input');
+const timerEl    = document.getElementById('timer-disp');
+const wpmEl      = document.getElementById('wpm-disp');
+const accEl      = document.getElementById('acc-disp');
+const wordsEl    = document.getElementById('words-disp');
+const resultPanel= document.getElementById('result-panel');
+const resultScore= document.getElementById('result-score');
+const resultDet  = document.getElementById('result-detail');
+const btnRestart = document.getElementById('btn-restart');
+const btnPush    = document.getElementById('btn-push');
+const nameInput  = document.getElementById('player-name');
+const lbList     = document.getElementById('lb-list');
+
+let target, timeLeft, timer, started, correct, total, lastScore;
+
+function buildTarget() {
+  return SENTENCES[Math.floor(Math.random() * SENTENCES.length)];
+}
+
+function renderText(typed) {
+  displayEl.innerHTML = target.split('').map((ch, i) => {
+    let cls = 'char';
+    if (i < typed.length) {
+      cls += typed[i] === ch ? ' correct' : ' incorrect';
+    } else if (i === typed.length) {
+      cls += ' cursor';
+    }
+    return `<span class="${cls}">${ch}</span>`;
+  }).join('');
+}
+
+function initGame() {
+  clearInterval(timer);
+  target  = buildTarget();
+  timeLeft = 60;
+  started  = false;
+  correct  = 0;
+  total    = 0;
+
+  timerEl.textContent = '60s';
+  wpmEl.textContent   = '0';
+  accEl.textContent   = '100';
+  wordsEl.textContent = '0';
+  inputEl.value       = '';
+  inputEl.disabled    = false;
+  inputEl.focus();
+  resultPanel.className = 'result-panel';
+  btnPush.style.display = 'none';
+
+  renderText('');
+}
+
+inputEl.addEventListener('input', () => {
+  if (!started) {
+    started = true;
+    timer   = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = timeLeft + 's';
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  const typed = inputEl.value;
+  renderText(typed);
+
+  correct = typed.split('').filter((c, i) => c === target[i]).length;
+  total   = typed.length;
+  const acc = total ? Math.round((correct / total) * 100) : 100;
+
+  const elapsed = 60 - timeLeft || 1;
+  const words   = Math.round((correct / 5) / (elapsed / 60));
+  wpmEl.textContent   = words;
+  accEl.textContent   = acc;
+  wordsEl.textContent = Math.floor(correct / 5);
+
+  if (typed === target) endGame();
+});
+
+function endGame() {
+  clearInterval(timer);
+  inputEl.disabled = true;
+
+  const acc   = total ? Math.round((correct / total) * 100) : 0;
+  const wpm   = Math.round((correct / 5) / ((60 - timeLeft || 1) / 60));
+  lastScore   = Math.round(wpm * (acc / 100));
+
+  resultScore.textContent = lastScore + ' pts';
+  resultDet.textContent   = `${wpm} WPM · ${acc}% accuracy`;
+  resultPanel.className   = 'result-panel show';
+  btnPush.style.display   = '';
+}
+
+btnRestart.addEventListener('click', initGame);
+
+btnPush.addEventListener('click', async () => {
+  const name = nameInput.value.trim() || 'anonymous';
+  btnPush.disabled = true;
+  btnPush.textContent = 'pushing…';
+  const disp = `${lastScore} pts`;
+  const rank  = await LB.save('TypingSpeed', name, lastScore, disp);
+  btnPush.textContent = `✓ rank #${rank}`;
+  await loadLeaderboard();
+});
+
+async function loadLeaderboard() {
+  const entries = await LB.getTop('TypingSpeed', 10);
+  const medals  = ['gold','silver','bronze'];
+  if (!entries.length) {
+    lbList.innerHTML = '<p class="lb-empty">no scores yet — be the first!</p>';
+    return;
+  }
+  lbList.innerHTML = entries.map((e,i) => `
+    <div class="lb-row">
+      <span class="lb-rank ${medals[i]||''}">#${i+1}</span>
+      <span class="lb-name">${e.player_name}</span>
+      <span class="lb-val">${e.display||e.score+' pts'}</span>
+    </div>
+  `).join('');
+}
+
+initGame();
+loadLeaderboard();
+</script>
+</body>
+</html>
